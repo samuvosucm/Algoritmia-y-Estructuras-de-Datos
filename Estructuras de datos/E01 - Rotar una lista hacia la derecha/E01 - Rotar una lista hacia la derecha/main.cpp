@@ -1,0 +1,273 @@
+#include <iostream>
+#include <fstream>
+#include <assert.h>
+#include <list>
+using namespace std;
+
+class ListLinkedDouble {
+private:
+    struct Node {
+        int value;
+        Node* next;
+        Node* prev;
+    };
+
+public:
+    ListLinkedDouble() : num_elems(0) {
+        head = new Node;
+        head->next = head;
+        head->prev = head;
+    }
+
+    ListLinkedDouble(const ListLinkedDouble& other) : ListLinkedDouble() {
+        copy_nodes_from(other);
+        num_elems = other.num_elems;
+    }
+
+    ~ListLinkedDouble() { delete_nodes(); }
+
+    void push_front(const int& elem) {
+        Node* new_node = new Node{ elem, head->next, head };
+        head->next->prev = new_node;
+        head->next = new_node;
+        num_elems++;
+    }
+
+    void push_back(const int& elem) {
+        Node* new_node = new Node{ elem, head, head->prev };
+        head->prev->next = new_node;
+        head->prev = new_node;
+        num_elems++;
+    }
+
+    void pop_front() {
+        assert(num_elems > 0);
+        Node* target = head->next;
+        head->next = target->next;
+        target->next->prev = head;
+        delete target;
+        num_elems--;
+    }
+
+    void pop_back() {
+        assert(num_elems > 0);
+        Node* target = head->prev;
+        target->prev->next = head;
+        head->prev = target->prev;
+        delete target;
+        num_elems--;
+    }
+
+    int size() const { return num_elems; }
+
+    bool empty() const { return num_elems == 0; };
+
+    const int& front() const {
+        assert(num_elems > 0);
+        return head->next->value;
+    }
+
+    int& front() {
+        assert(num_elems > 0);
+        return head->next->value;
+    }
+
+    const int& back() const {
+        assert(num_elems > 0);
+        return head->prev->value;
+    }
+
+    int& back() {
+        assert(num_elems > 0);
+        return head->prev->value;
+    }
+
+    const int& operator[](int index) const {
+        assert(0 <= index && index < num_elems);
+        Node* result_node = nth_node(index);
+        return result_node->value;
+    }
+
+    int& operator[](int index) {
+        assert(0 <= index && index < num_elems);
+        Node* result_node = nth_node(index);
+        return result_node->value;
+    }
+
+    ListLinkedDouble& operator=(const ListLinkedDouble& other) {
+        if (this != &other) {
+            delete_nodes();
+            head = new Node;
+            head->next = head->prev = head;
+            copy_nodes_from(other);
+            num_elems = other.num_elems;
+        }
+        return *this;
+    }
+
+    void display(std::ostream& out) const;
+
+    void display() const { display(std::cout); }
+
+    void rotar();
+
+private:
+    Node* head;
+    int num_elems;
+
+    Node* nth_node(int n) const;
+    void delete_nodes();
+    void copy_nodes_from(const ListLinkedDouble& other);
+
+    void detachNode(Node* node);
+    void attachNode(Node* node, Node* pos);
+};
+
+ListLinkedDouble::Node* ListLinkedDouble::nth_node(int n) const {
+    int current_index = 0;
+    Node* current = head->next;
+
+    while (current_index < n && current != head) {
+        current_index++;
+        current = current->next;
+    }
+
+    return current;
+}
+
+void ListLinkedDouble::delete_nodes() {
+    Node* current = head->next;
+    while (current != head) {
+        Node* target = current;
+        current = current->next;
+        delete target;
+    }
+
+    delete head;
+}
+
+void ListLinkedDouble::copy_nodes_from(const ListLinkedDouble& other) {
+    Node* current_other = other.head->next;
+    Node* last = head;
+
+    while (current_other != other.head) {
+        Node* new_node = new Node{ current_other->value, head, last };
+        last->next = new_node;
+        last = new_node;
+        current_other = current_other->next;
+    }
+    head->prev = last;
+}
+
+void ListLinkedDouble::display(std::ostream& out) const {
+    out << "[";
+    if (head->next != head) {
+        out << head->next->value;
+        Node* current = head->next->next;
+        while (current != head) {
+            out << ", " << current->value;
+            current = current->next;
+        }
+    }
+    out << "]";
+}
+
+std::ostream& operator<<(std::ostream& out, const ListLinkedDouble& l) {
+    l.display(out);
+    return out;
+}
+
+void ListLinkedDouble::rotar() {
+
+    int n = 0;
+    int iterations;
+    Node* cur = head->next;
+
+    iterations = num_elems / 2;
+    if (num_elems % 2 == 0)
+        iterations--;
+    
+    while (n < iterations) {
+
+        Node* aux = cur->next;
+        detachNode(cur->next);
+        attachNode(aux, head->prev);
+
+        Node* aux2 = cur;
+        detachNode(cur);
+        attachNode(aux2, head->prev);
+        n++;
+        cur = head->next;
+    }
+
+    if (num_elems % 2 == 0) {
+        Node* aux = cur->next;
+        detachNode(cur->next);
+        attachNode(aux, head->prev);
+    }
+}
+
+void ListLinkedDouble::detachNode(Node* node) {
+        
+    node->next->prev = node->prev;
+    node->prev->next = node->next;
+    num_elems--;
+}
+
+void ListLinkedDouble::attachNode(Node* node, Node* pos) {
+
+    node->next = pos->next;
+    node->prev = pos;
+    node->next->prev = node;
+    pos->next = node;
+    num_elems++;
+}
+
+bool tratar_caso() {
+    
+    int n;
+
+    cin >> n;
+
+    if (!cin)
+        return false;
+
+    ListLinkedDouble list;
+
+    int elem;
+    for (int i = 0; i < n; i++) {
+        cin >> elem;
+        list.push_back(elem);
+    }
+
+    list.display();
+    list.rotar();
+    list.display();
+
+    return true;
+}
+
+
+
+int main() {
+    // Si estás ejecutando el programa en tu ordenador, las siguientes líneas
+    // redirigiran cualquier lectura de cin al fichero 'sample.in'. Esto es
+    // útil para no tener que teclear los casos de prueba por teclado cada vez
+    // que ejecutas el programa.
+    //
+    // Si prefieres teclear los casos de prueba por teclado en tu ordenador,
+    // comenta las líneas comprendidas entre los #ifndef y #endif
+#ifndef DOMJUDGE
+    std::ifstream in("sample.in");
+    auto cinbuf = std::cin.rdbuf(in.rdbuf());
+#endif
+
+    // Llamamos a `tratar_caso` hasta que se agoten los casos de prueba
+    while (tratar_caso()) {}
+
+    // Comenta esto también si has comentado lo anterior.
+#ifndef DOMJUDGE
+    std::cin.rdbuf(cinbuf);
+#endif
+    return 0;
+}
